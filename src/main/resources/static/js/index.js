@@ -1,4 +1,5 @@
 var personas = new Array();
+var editingId = null;
 
 function setPersonas(ps) {
     personas = ps;
@@ -9,6 +10,8 @@ var persona = {cedula: '', nombre: '', sexo: ''};
 
 function setPersona(p) {
     persona = p;
+    editingId = p._id || null;
+    document.getElementById("registrar").value = editingId ? "Actualizar" : "Registrar";
     renderEdit(persona)
 }
 
@@ -45,22 +48,37 @@ function handleEdit(persona) {
 
 function handleSave() {
     if (!validate()) return;
-    var persona = {
+    var data = {
         cedula: document.getElementById("cedula").value,
         nombre: document.getElementById("nombre").value,
         sexo: document.querySelector("input[name='sexo']:checked").value
     };
-    let request = new Request(backend + '/personas', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(persona)
-    });
-    (async () => {
-        const response = await fetch(request);
-        if (!response.ok) { alert("Error: " + response.status); return;}
-        setPersona({cedula: '', nombre: '', sexo: ''});
-        handleList();
-    })();
+
+    if (editingId) {
+        let request = new Request(backend + '/personas/' + editingId, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        (async () => {
+            const response = await fetch(request);
+            if (!response.ok) { alert("Error: " + response.status); return; }
+            setPersona({cedula: '', nombre: '', sexo: ''});
+            handleList();
+        })();
+    } else {
+        let request = new Request(backend + '/personas', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        (async () => {
+            const response = await fetch(request);
+            if (!response.ok) { alert("Error: " + response.status); return; }
+            setPersona({cedula: '', nombre: '', sexo: ''});
+            handleList();
+        })();
+    }
 }
 
 function handleClear() {
@@ -89,7 +107,7 @@ function validate() {
         cedula.classList.add("invalid");
         error = true;
     }
-    if(personas.some(p => p.cedula == cedula.value)) {
+    if (personas.some(p => p.cedula == cedula.value && p._id !== editingId)) {
         cedula.classList.add("invalid");
         error = true;
     }
@@ -108,11 +126,6 @@ function validate() {
         error = true;
     }
 
-    nombre.classList.remove("invalid");
-    if (nombre.value.length == 0) {
-        nombre.classList.add("invalid");
-        error = true;
-    }
     return !error;
 }
 
@@ -136,11 +149,13 @@ function renderItem(persona) {
     editImg.setAttribute("src", "images/edit.png");
     var editTd = document.createElement("td");
     editTd.appendChild(editImg);
+    editTd.style.cursor = "pointer";
     editTd.addEventListener("click", (ev) => {handleEdit(persona);});
     var deleteImg = document.createElement("img");
     deleteImg.setAttribute("src", "images/delete.png");
     var deleteTd = document.createElement("td");
     deleteTd.appendChild(deleteImg);
+    deleteTd.style.cursor = "pointer";
     deleteTd.addEventListener("click", (ev) => {handleDelete(persona);});
     tr.append(cedulaTd, nombreTd, sexoTd, editTd, deleteTd);
     return tr;
